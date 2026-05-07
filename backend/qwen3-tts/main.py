@@ -134,9 +134,14 @@ async def generate_audio(request: AudioRequest):
         # GUARDAR LOCALMENTE EN DISCO
         # =========================
         timestamp = int(time.time())
-        nombre_archivo = f"audio_{timestamp}.wav"
 
-        # Guardamos físicamente en la carpeta raíz de la API
+        # Carpeta de salida dentro de backend/sources/generated-audios
+        output_dir = os.path.normpath(os.path.join(_SCRIPT_DIR, "..", "sources", "generated-audios"))
+        os.makedirs(output_dir, exist_ok=True)
+
+        nombre_archivo = os.path.join(output_dir, f"audio_{timestamp}.wav")
+
+        # Guardamos físicamente en la carpeta de salida
         sf.write(nombre_archivo, audio_final, sr, format='WAV')
 
         # =========================
