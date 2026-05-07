@@ -38,7 +38,7 @@ class AudioRequest(BaseModel):
     text: str
     speaker: str = "Vivian"
     temperature: float = 0.70
-    reference_wav_file: str = "sources/audio-references/reference.wav"
+    reference_wav_file: str = "../sources/audio-references/reference.wav"
 
 def mejorar_prosodia(texto: str) -> str:
     texto = texto.strip()
