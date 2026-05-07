@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Paciente, EstadoPaciente } from "@/types";
-import { Plus, Trash2, Save, GripVertical, AlertCircle } from "lucide-react";
+import { Plus, Trash2, Save, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // ── Tipos internos ──────────────────────────────────────────
@@ -21,6 +21,7 @@ interface EditRow {
   _key: string;
   id: number;
   numeroAtencion: string;
+  consultorio: string;
   ventanilla: string;
   estado: EstadoPaciente;
 }
@@ -36,9 +37,9 @@ const INPUT_BASE =
   "transition-colors focus:ring-2 focus:ring-[var(--teal)] bg-background w-full";
 
 const estadoColor: Record<EstadoPaciente, { bg: string; text: string }> = {
-  pendiente: { bg: "oklch(0.94 0.06 185)", text: "var(--teal)" },
-  actual:    { bg: "var(--gold-light)",    text: "var(--gold)" },
-  completado:{ bg: "var(--muted)",         text: "var(--muted-foreground)" },
+  pendiente: { bg: "oklch(0.94 0.06 255)", text: "var(--teal)" },
+  actual: { bg: "var(--gold-light)", text: "var(--gold)" },
+  completado: { bg: "var(--muted)", text: "var(--muted-foreground)" },
 };
 
 // ── Props del componente ────────────────────────────────────
@@ -60,21 +61,25 @@ export function EditQueueModal({
 }: EditQueueModalProps) {
   const [rows, setRows] = useState<EditRow[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Rastrea si el modal ya estaba abierto para no re-cargar al cambiar `cola`
+  const wasOpenRef = useRef(false);
 
-  // Pre-cargar datos al abrir
+  // Pre-cargar datos SOLO al abrir (transición cerrado → abierto)
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setRows(
         cola.map((p) => ({
           _key: String(p.id),
           id: p.id,
           numeroAtencion: p.numeroAtencion,
+          consultorio: p.consultorio ?? "",
           ventanilla: p.ventanilla,
           estado: p.estado,
         })),
       );
       setErrors({});
     }
+    wasOpenRef.current = open;
   }, [open, cola]);
 
   // ── Mutaciones de filas ──────────────────────────────────
@@ -86,15 +91,24 @@ export function EditQueueModal({
       {
         _key: key,
         id: parseInt(key),
-        numeroAtencion: "",
-        ventanilla: "",
-        estado: "pendiente",
+        numeroAtencion: "",  // siempre vacío al agregar
+        consultorio: "",      // siempre vacío al agregar
+        ventanilla: "",       // siempre vacío al agregar
+        estado: "pendiente",  // siempre pendiente al agregar
       },
     ]);
   };
 
-  const removeRow = (key: string) =>
+  const removeRow = (key: string) => {
     setRows((prev) => prev.filter((r) => r._key !== key));
+    setErrors((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((errorKey) => {
+        if (errorKey.startsWith(`${key}.`)) delete next[errorKey];
+      });
+      return next;
+    });
+  };
 
   const updateField = <K extends keyof Omit<EditRow, "_key">>(
     key: string,
@@ -118,6 +132,7 @@ export function EditQueueModal({
     rows.forEach((r) => {
       if (!r.numeroAtencion.trim())
         errs[`${r._key}.numeroAtencion`] = "Requerido";
+      if (!r.consultorio.trim()) errs[`${r._key}.consultorio`] = "Requerido";
       if (!r.ventanilla.trim())
         errs[`${r._key}.ventanilla`] = "Requerido";
     });
@@ -132,6 +147,7 @@ export function EditQueueModal({
     const newCola: Paciente[] = rows.map((r, i) => ({
       id: i + 1,
       numeroAtencion: r.numeroAtencion.trim(),
+      consultorio: r.consultorio.trim(),
       ventanilla: r.ventanilla.trim(),
       estado: r.estado,
     }));
@@ -144,8 +160,8 @@ export function EditQueueModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-2xl p-0 overflow-hidden flex flex-col"
-        style={{ maxHeight: "92vh" }}
+        className="p-0 overflow-hidden flex flex-col"
+        style={{ width: "40vw", maxWidth: "500px", maxHeight: "90vh" }}
       >
         {/* ── Header ── */}
         <div
@@ -176,8 +192,8 @@ export function EditQueueModal({
         {/* ── Cuerpo (scrollable) ── */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2 scrollbar-thin">
           {/* Encabezados */}
-          <div className="grid grid-cols-[1fr_80px_110px_36px] gap-2 px-1 mb-1">
-            {["Nº Atención", "Ventanilla", "Estado", ""].map((h) => (
+          <div className="grid grid-cols-[1fr_70px_70px_110px_36px] gap-2 px-1 mb-1">
+            {["Nº Atención", "Consultorio", "Ventanilla", "Estado", ""].map((h) => (
               <span
                 key={h}
                 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
@@ -206,15 +222,15 @@ export function EditQueueModal({
           {/* Filas */}
           {rows.map((row, idx) => {
             const numErr = errors[`${row._key}.numeroAtencion`];
+            const conErr = errors[`${row._key}.consultorio`];
             const venErr = errors[`${row._key}.ventanilla`];
 
             return (
               <div
                 key={row._key}
                 id={`queue-edit-row-${idx}`}
-                className="grid grid-cols-[1fr_80px_110px_36px] gap-2 items-start rounded-xl p-2 transition-colors hover:bg-muted/50"
+                className="grid grid-cols-[1fr_70px_70px_110px_36px] gap-2 items-start rounded-xl p-2 transition-colors hover:bg-muted/50"
               >
-                {/* Handle decorativo */}
                 {/* Nº Atención */}
                 <div>
                   <Input
@@ -223,7 +239,7 @@ export function EditQueueModal({
                     onChange={(e) =>
                       updateField(row._key, "numeroAtencion", e.target.value)
                     }
-                    placeholder="46958"
+                    placeholder="Ej: 46958"
                     className={cn(
                       INPUT_BASE,
                       numErr ? "border-red-400 focus:ring-red-400" : "",
@@ -243,6 +259,39 @@ export function EditQueueModal({
                   )}
                 </div>
 
+                {/* Consultorio */}
+                <div>
+                  <Input
+                    id={`row-${row._key}-consultorio`}
+                    value={row.consultorio}
+                    onChange={(e) => {
+                      // Solo dígitos, máximo 2
+                      const val = e.target.value.replace(/\D/g, "").slice(0, 2);
+                      updateField(row._key, "consultorio", val);
+                    }}
+                    placeholder="—"
+                    inputMode="numeric"
+                    maxLength={2}
+                    className={cn(
+                      INPUT_BASE,
+                      "text-center",
+                      conErr ? "border-red-400 focus:ring-red-400" : "",
+                    )}
+                    aria-invalid={!!conErr}
+                    aria-describedby={
+                      conErr ? `err-${row._key}-consultorio` : undefined
+                    }
+                  />
+                  {conErr && (
+                    <p
+                      id={`err-${row._key}-consultorio`}
+                      className="mt-0.5 text-[10px] text-red-500 text-center"
+                    >
+                      {conErr}
+                    </p>
+                  )}
+                </div>
+
                 {/* Ventanilla */}
                 <div>
                   <Input
@@ -251,7 +300,7 @@ export function EditQueueModal({
                     onChange={(e) =>
                       updateField(row._key, "ventanilla", e.target.value)
                     }
-                    placeholder="1"
+                    placeholder="—"
                     className={cn(
                       INPUT_BASE,
                       "text-center",
@@ -273,7 +322,7 @@ export function EditQueueModal({
                   onChange={(e) =>
                     updateField(row._key, "estado", e.target.value as EstadoPaciente)
                   }
-                  className="h-9 w-full rounded-lg border border-[var(--border)] px-2 py-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-[var(--teal)] transition-colors cursor-pointer"
+                  className="h-9 w-full rounded-lg border border-border px-2 py-1 text-xs font-semibold outline-none focus:ring-2 focus:ring-(--teal) transition-colors cursor-pointer"
                   style={{
                     background: estadoColor[row.estado].bg,
                     color: estadoColor[row.estado].text,

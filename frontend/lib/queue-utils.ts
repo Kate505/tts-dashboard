@@ -23,19 +23,29 @@ export function getQueueViewByIndex(
     .slice(Math.max(0, currentIndex - 2), currentIndex)
     .reverse();
 
-  // Hasta 2 siguientes
-  const siguientes = cola.slice(currentIndex + 1, currentIndex + 3);
+  // Todos los siguientes (sin límite)
+  const siguientes = cola.slice(currentIndex + 1);
 
   return { anteriores, actual, siguientes };
 }
 
 /**
+ * Separa cada dígito de un string numérico con espacios para que el TTS
+ * los pronuncie uno a uno: "46958" → "4 6 9 5 8".
+ */
+function digitoPorDigito(numero: string): string {
+  return numero.trim().split("").join(" ");
+}
+
+/**
  * Construye el texto de anuncio para llamar a un paciente.
+ * El número de atención se pronuncia dígito por dígito.
  */
 export function buildAnnouncementText(paciente: Paciente): string {
+  const numSeparado = digitoPorDigito(paciente.numeroAtencion);
   return (
-    `Atención, paciente número ${paciente.numeroAtencion}. ` +
-    `Por favor diríjase a la ventanilla ${paciente.ventanilla}.`
+    `Número de atención: ${numSeparado}. ` +
+    `Por favor diríjase al consultorio ${paciente.consultorio}, ventanilla ${paciente.ventanilla}.`
   );
 }
 

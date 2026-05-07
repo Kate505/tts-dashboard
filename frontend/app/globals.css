@@ -57,46 +57,46 @@
   --popover-foreground: oklch(0.18 0.025 230);
 
   /* ── Brand ── */
-  --primary: oklch(0.46 0.18 185);
+  --primary: oklch(0.5 0.18 255);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.93 0.01 220);
   --secondary-foreground: oklch(0.25 0.03 225);
   --muted: oklch(0.94 0.008 215);
   --muted-foreground: oklch(0.48 0.03 220);
-  --accent: oklch(0.46 0.18 185);
+  --accent: oklch(0.5 0.18 255);
   --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.58 0.22 27);
 
   /* ── Borders & Inputs ── */
   --border: oklch(0.87 0.01 220);
   --input: oklch(0.9 0.01 220);
-  --ring: oklch(0.46 0.18 185);
+  --ring: oklch(0.5 0.18 255);
 
   /* ── Charts ── */
-  --chart-1: oklch(0.46 0.18 185);
-  --chart-2: oklch(0.55 0.15 220);
-  --chart-3: oklch(0.52 0.2 160);
-  --chart-4: oklch(0.58 0.16 250);
-  --chart-5: oklch(0.58 0.2 30);
+  --chart-1: oklch(0.5 0.18 255);
+  --chart-2: oklch(0.55 0.15 225);
+  --chart-3: oklch(0.5 0.14 255);
+  --chart-4: oklch(0.44 0.12 275);
+  --chart-5: oklch(0.38 0.11 245);
   --radius: 0.75rem;
 
   /* ── Sidebar ── */
   --sidebar: oklch(0.97 0.005 220);
   --sidebar-foreground: oklch(0.18 0.025 230);
-  --sidebar-primary: oklch(0.46 0.18 185);
+  --sidebar-primary: oklch(0.5 0.18 255);
   --sidebar-primary-foreground: oklch(1 0 0);
   --sidebar-accent: oklch(0.93 0.01 220);
   --sidebar-accent-foreground: oklch(0.25 0.03 225);
   --sidebar-border: oklch(0.87 0.01 220);
-  --sidebar-ring: oklch(0.46 0.18 185);
+  --sidebar-ring: oklch(0.5 0.18 255);
 
   /* ── Hospital Custom Tokens ── */
-  --teal: oklch(0.46 0.18 185);
-  --teal-glow: oklch(0.46 0.18 185 / 15%);
-  --teal-light: oklch(0.94 0.06 185);
-  --gold: oklch(0.58 0.18 75);
-  --gold-glow: oklch(0.58 0.18 75 / 15%);
-  --gold-light: oklch(0.96 0.06 75);
+  --teal: oklch(0.5 0.18 255);
+  --teal-glow: oklch(0.5 0.18 255 / 15%);
+  --teal-light: oklch(0.94 0.06 255);
+  --gold: oklch(0.36 0.11 250);
+  --gold-glow: oklch(0.36 0.11 250 / 15%);
+  --gold-light: oklch(0.94 0.04 250);
   --danger: oklch(0.58 0.22 27);
   --surface-1: oklch(0.97 0.005 220);
   --surface-2: oklch(0.93 0.01 220);

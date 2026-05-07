@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   Send,
   RefreshCw,
+  RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,9 +29,6 @@ import { cn } from "@/lib/utils";
 
 const API_URL =
   process.env.NEXT_PUBLIC_TTS_API_URL ?? "http://localhost:8000/api/generate-audio";
-
-const EXAMPLE_TEXT =
-  "Atención paciente número cuarenta y seis mil novecientos cincuenta y ocho. Por favor diríjase a la ventanilla tres.";
 
 // ============================================================
 // Sub-componente: Indicador de estado
@@ -53,7 +51,7 @@ function StatusIndicator({ status, errorMessage }: StatusIndicatorProps) {
     playing: {
       icon: <Volume2 className="h-4 w-4 animate-pulse" />,
       text: "Reproduciendo audio",
-      className: "text-emerald-400 bg-emerald-400/10",
+      className: "text-blue-400 bg-blue-400/10",
     },
     error: {
       icon: <AlertCircle className="h-4 w-4" />,
@@ -83,12 +81,12 @@ function StatusIndicator({ status, errorMessage }: StatusIndicatorProps) {
 
 function AudioWave({ active }: { active: boolean }) {
   return (
-    <div className="flex items-center justify-center gap-[3px] h-8">
+    <div className="flex items-center justify-center gap-0.75 h-8">
       {Array.from({ length: 12 }).map((_, i) => (
         <span
           key={i}
           className={cn(
-            "w-[3px] rounded-full bg-[var(--teal)] transition-all duration-300",
+            "w-0.75 rounded-full bg-(--teal) transition-all duration-300",
             active ? "animate-pulse" : "h-1 opacity-30",
           )}
           style={
@@ -119,6 +117,7 @@ export function TTSModal({ open, onOpenChange }: TTSModalProps) {
   const [text, setText] = useState("");
   const [status, setStatus] = useState<TTSStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | undefined>();
+  const [lastAudioBase64, setLastAudioBase64] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -132,6 +131,7 @@ export function TTSModal({ open, onOpenChange }: TTSModalProps) {
         abortRef.current?.abort();
         setStatus("idle");
         setErrorMessage(undefined);
+        // NO reseteamos lastAudioBase64 para poder repetir si se reabre
       }
       onOpenChange(open);
     },
@@ -203,15 +203,20 @@ export function TTSModal({ open, onOpenChange }: TTSModalProps) {
           .json()
           .then((d) => d.detail)
           .catch(() => `HTTP ${res.status}`);
-        throw new Error(detail ?? `HTTP ${res.status}`);
+          setStatus("error");
+          setErrorMessage(detail ?? `HTTP ${res.status}`);
+          return;
       }
 
       const data: TTSResponse = await res.json();
 
       if (!data.audio_base64) {
-        throw new Error("La respuesta no contiene audio_base64.");
+          setStatus("error");
+          setErrorMessage("La respuesta no contiene audio_base64.");
+          return;
       }
 
+      setLastAudioBase64(data.audio_base64);
       playBase64Audio(data.audio_base64);
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
@@ -220,15 +225,20 @@ export function TTSModal({ open, onOpenChange }: TTSModalProps) {
     }
   }, [text, status, playBase64Audio]);
 
-  // ---- Cargar ejemplo ----
-  const loadExample = () => setText(EXAMPLE_TEXT);
+  // ---- Repetir último audio sin re-petición al backend ----
+  const handleReplay = useCallback(() => {
+    if (!lastAudioBase64 || status === "loading" || status === "playing") return;
+    audioRef.current?.pause();
+    audioRef.current = null;
+    playBase64Audio(lastAudioBase64);
+  }, [lastAudioBase64, status, playBase64Audio]);
 
   const canSubmit = text.trim().length > 0 && status !== "loading";
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="max-w-lg border-[var(--border)] bg-[var(--card)] p-0 overflow-hidden"
+        className="max-w-lg border-border bg-card p-0 overflow-hidden"
         style={{ borderColor: "oklch(1 0 0 / 12%)" }}
       >
         {/* Header con gradiente */}
@@ -246,7 +256,7 @@ export function TTSModal({ open, onOpenChange }: TTSModalProps) {
                 className="flex h-9 w-9 items-center justify-center rounded-xl"
                 style={{ background: "var(--teal-glow)", border: "1px solid var(--teal)" }}
               >
-                <Mic className="h-4 w-4 text-[var(--teal)]" />
+                <Mic className="h-4 w-4 text-(--teal)" />
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold text-foreground">
@@ -297,18 +307,6 @@ export function TTSModal({ open, onOpenChange }: TTSModalProps) {
                 }
               }}
             />
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground">
-                {text.length} caracteres · Ctrl+Enter para enviar
-              </span>
-              <button
-                onClick={loadExample}
-                className="text-[11px] text-[var(--teal)] hover:underline transition-opacity"
-                type="button"
-              >
-                Cargar ejemplo
-              </button>
-            </div>
           </div>
 
           {/* Indicador de estado */}
@@ -342,6 +340,19 @@ export function TTSModal({ open, onOpenChange }: TTSModalProps) {
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
                 Reintentar
+              </Button>
+            )}
+            {/* Botón Volver a reproducir: visible cuando hay audio previo y no está cargando/reproduciendo */}
+            {lastAudioBase64 && status === "idle" && (
+              <Button
+                id="tts-replay-button"
+                variant="outline"
+                size="sm"
+                className="flex-1"
+                onClick={handleReplay}
+              >
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Volver a reproducir
               </Button>
             )}
             <Button

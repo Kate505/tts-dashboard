@@ -33,11 +33,15 @@ import { useEffect } from "react";
 
 const MOCK_DATA: ColaPacientes = {
   cola: [
-    { id: 1, numeroAtencion: "46956", ventanilla: "1", estado: "completado" },
-    { id: 2, numeroAtencion: "46957", ventanilla: "2", estado: "completado" },
-    { id: 3, numeroAtencion: "46958", ventanilla: "3", estado: "actual" },
-    { id: 4, numeroAtencion: "46959", ventanilla: "1", estado: "pendiente" },
-    { id: 5, numeroAtencion: "46960", ventanilla: "4", estado: "pendiente" },
+    { id: 1, numeroAtencion: "46956", consultorio: "5", ventanilla: "1", estado: "actual" },
+    { id: 2, numeroAtencion: "46957", consultorio: "12", ventanilla: "2", estado: "pendiente" },
+    { id: 3, numeroAtencion: "46958", consultorio: "3", ventanilla: "3", estado: "pendiente" },
+    { id: 4, numeroAtencion: "46959", consultorio: "7", ventanilla: "1", estado: "pendiente" },
+    { id: 5, numeroAtencion: "46960", consultorio: "10", ventanilla: "4", estado: "pendiente" },
+    { id: 6, numeroAtencion: "46960", consultorio: "10", ventanilla: "4", estado: "pendiente" },
+    { id: 7, numeroAtencion: "46960", consultorio: "10", ventanilla: "4", estado: "pendiente" },
+    { id: 8, numeroAtencion: "46960", consultorio: "10", ventanilla: "4", estado: "pendiente" },
+    { id: 9, numeroAtencion: "46960", consultorio: "10", ventanilla: "4", estado: "pendiente" },
   ],
 };
 
@@ -252,10 +256,10 @@ function CurrentPatientCard({ paciente }: { paciente: Paciente }) {
   return (
     <div
       id="current-patient-card"
-      className="relative flex flex-col items-center justify-center rounded-3xl p-8 md:p-12 text-center"
+      className="relative flex flex-col align align-items-center items-center justify-center rounded-3xl p-8 md:p-12 text-center"
       style={{
         background:
-          "linear-gradient(135deg, var(--teal-light) 0%, oklch(0.96 0.04 185) 50%, var(--gold-light) 100%)",
+          "linear-gradient(135deg, var(--teal-light) 0%, oklch(0.96 0.04 255) 50%, var(--gold-light) 100%)",
         border: "2px solid var(--teal)",
         minHeight: "320px",
         boxShadow: "0 4px 40px var(--teal-glow), 0 1px 4px oklch(0 0 0 / 6%)",
@@ -307,32 +311,59 @@ function CurrentPatientCard({ paciente }: { paciente: Paciente }) {
         </p>
       </div>
 
-      {/* Ventanilla */}
-      <div
-        className="relative flex items-center gap-3 rounded-2xl px-6 py-3"
-        style={{
-          background: "var(--gold-light)",
-          border: "1px solid var(--gold)",
-        }}
-      >
-        <ChevronRight className="h-5 w-5" style={{ color: "var(--gold)" }} />
-        <div>
-          <p className="text-[10px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-            Ventanilla
-          </p>
-          <p
-            id="current-ventanilla"
-            className="font-mono text-3xl font-black"
-            style={{ color: "var(--gold)", lineHeight: 1 }}
-            aria-label={`Ventanilla ${paciente.ventanilla}`}
-          >
-            {paciente.ventanilla}
-          </p>
+      {/* Consultorio + Ventanilla */}
+      <div className="relative flex items-center gap-3">
+        {/* Consultorio */}
+        <div
+          className="flex items-center gap-3 rounded-2xl px-5 py-3"
+          style={{
+            background: "var(--teal-light)",
+            border: "1px solid var(--teal)",
+          }}
+        >
+          <ChevronRight className="h-5 w-5" style={{ color: "var(--teal)" }} />
+          <div>
+            <p className="text-[10px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+              Consultorio
+            </p>
+            <p
+              id="current-consultorio"
+              className="font-mono text-3xl font-black"
+              style={{ color: "var(--teal)", lineHeight: 1 }}
+              aria-label={`Consultorio ${paciente.consultorio}`}
+            >
+              {paciente.consultorio}
+            </p>
+          </div>
+        </div>
+
+        {/* Ventanilla */}
+        <div
+          className="flex items-center gap-3 rounded-2xl px-5 py-3"
+          style={{
+            background: "var(--gold-light)",
+            border: "1px solid var(--gold)",
+          }}
+        >
+          <ChevronRight className="h-5 w-5" style={{ color: "var(--gold)" }} />
+          <div>
+            <p className="text-[10px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
+              Ventanilla
+            </p>
+            <p
+              id="current-ventanilla"
+              className="font-mono text-3xl font-black"
+              style={{ color: "var(--gold)", lineHeight: 1 }}
+              aria-label={`Ventanilla ${paciente.ventanilla}`}
+            >
+              {paciente.ventanilla}
+            </p>
+          </div>
         </div>
       </div>
 
       <p className="relative mt-5 text-sm text-muted-foreground">
-        Por favor diríjase a la ventanilla indicada
+        Por favor diríjase al consultorio indicado
       </p>
     </div>
   );
@@ -366,7 +397,7 @@ function StartSessionButton({
       style={{
         background: disabled
           ? "var(--muted)"
-          : "linear-gradient(135deg, var(--teal) 0%, oklch(0.52 0.2 160) 100%)",
+          : "linear-gradient(135deg, var(--teal) 0%, oklch(0.52 0.2 255) 100%)",
         color: "white",
         border: "2px solid var(--teal)",
         boxShadow: disabled ? "none" : "0 6px 32px var(--teal-glow)",
@@ -420,16 +451,16 @@ function NextPatientButton({
       style={
         isLast
           ? {
-              background: "var(--muted)",
-              color: "var(--muted-foreground)",
-              border: "2px solid var(--border)",
-            }
+            background: "var(--muted)",
+            color: "var(--muted-foreground)",
+            border: "2px solid var(--border)",
+          }
           : {
-              background: "var(--teal)",
-              color: "white",
-              border: "2px solid var(--teal)",
-              boxShadow: disabled ? "none" : "0 4px 24px var(--teal-glow)",
-            }
+            background: "var(--teal)",
+            color: "white",
+            border: "2px solid var(--teal)",
+            boxShadow: disabled ? "none" : "0 4px 24px var(--teal-glow)",
+          }
       }
       aria-label={isLast ? "No hay más pacientes en la cola" : "Llamar siguiente paciente"}
     >
@@ -483,7 +514,7 @@ function QueueItem({ paciente, type, delay = 0 }: QueueItemProps) {
       <div
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
         style={{
-          background: isAnterior ? "var(--border)" : "oklch(0.85 0.1 185)",
+          background: isAnterior ? "var(--border)" : "oklch(0.85 0.1 255)",
         }}
       >
         {isAnterior ? (
@@ -500,7 +531,7 @@ function QueueItem({ paciente, type, delay = 0 }: QueueItemProps) {
           {paciente.numeroAtencion}
         </p>
         <p className="text-[11px] text-muted-foreground">
-          Ventanilla {paciente.ventanilla}
+          Consultorio {paciente.consultorio} · Ventanilla {paciente.ventanilla}
         </p>
       </div>
       <span
@@ -509,9 +540,9 @@ function QueueItem({ paciente, type, delay = 0 }: QueueItemProps) {
           isAnterior
             ? { background: "var(--border)", color: "var(--muted-foreground)" }
             : {
-                background: "var(--teal)",
-                color: "white",
-              }
+              background: "var(--teal)",
+              color: "white",
+            }
         }
       >
         {isAnterior ? "Atendido" : "En espera"}
@@ -560,12 +591,12 @@ function QueueSidebar({
       <div style={{ height: "1px", background: "var(--border)" }} aria-hidden="true" />
 
       {/* Siguientes */}
-      <section className="flex-1">
-        <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+      <section className="flex-1 flex flex-col overflow-hidden">
+        <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground shrink-0">
           Próximos
         </h2>
         {siguientes.length > 0 ? (
-          <div className="space-y-2">
+          <div className="space-y-2 overflow-hidden">
             {siguientes.map((p, i) => (
               <QueueItem key={p.id} paciente={p} type="siguiente" delay={i * 100} />
             ))}
@@ -602,7 +633,7 @@ export default function WaitingRoomDashboard() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const { anteriores, actual, siguientes } = getQueueViewByIndex(cola, currentIndex);
-  const totalPendientes = cola.filter((_, i) => i > currentIndex).length;
+  const totalPendientes = cola.filter((p) => p.estado === "pendiente").length;
   const isLastPatient = currentIndex >= cola.length - 1;
 
   // ---- Llamada TTS y reproducción ----
@@ -616,7 +647,7 @@ export default function WaitingRoomDashboard() {
       const payload: TTSRequest = {
         text,
         speaker: "Vivian",
-        temperature: 0.65,
+        temperature: 0.70,
       };
 
       setCallState("loading");
@@ -634,11 +665,17 @@ export default function WaitingRoomDashboard() {
             .json()
             .then((d) => d.detail)
             .catch(() => `HTTP ${res.status}`);
-          throw new Error(detail ?? `HTTP ${res.status}`);
+          setCallState("error");
+          setCallError(detail ?? `HTTP ${res.status}`);
+          return;
         }
 
         const data: TTSResponse = await res.json();
-        if (!data.audio_base64) throw new Error("Respuesta sin audio_base64");
+        if (!data.audio_base64) {
+          setCallState("error");
+          setCallError("Respuesta sin audio_base64");
+          return;
+        }
 
         // Guardar el base64 para reproduccion sin re-peticion
         setLastAnnouncedBase64(data.audio_base64);
@@ -713,7 +750,7 @@ export default function WaitingRoomDashboard() {
   }, [currentIndex, cola, playAnnouncement]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="h-screen flex flex-col bg-background">
       {/* ── Header ── */}
       <DashboardHeader
         onOpenTTS={() => setTtsOpen(true)}
@@ -724,7 +761,7 @@ export default function WaitingRoomDashboard() {
       {/* ── Main ── */}
       <main className="flex flex-1 gap-6 p-6 overflow-hidden">
         {/* ── Centro ── */}
-        <section className="flex flex-1 flex-col gap-4 min-w-0">
+        <section className="flex flex-1 flex-col align-items-center justify-center gap-4 min-w-0 overflow-hidden">
           {actual ? (
             <CurrentPatientCard paciente={actual} />
           ) : (
@@ -809,7 +846,7 @@ export default function WaitingRoomDashboard() {
 
         {/* ── Sidebar ── */}
         <div
-          className="hidden lg:flex w-72 xl:w-80 shrink-0 flex-col rounded-2xl p-4 overflow-y-auto scrollbar-thin"
+          className="hidden lg:flex w-72 xl:w-80 shrink-0 flex-col rounded-2xl p-4 overflow-hidden"
           style={{
             background: "var(--card)",
             border: "1px solid var(--border)",
@@ -827,7 +864,7 @@ export default function WaitingRoomDashboard() {
         <span>Sistema de Gestión de Colas v1.0</span>
         <div className="flex items-center gap-1.5">
           <span
-            className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"
+            className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse"
             aria-hidden="true"
           />
           <span>En línea</span>

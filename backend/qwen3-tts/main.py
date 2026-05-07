@@ -34,32 +34,37 @@ model = Qwen3TTSModel.from_pretrained(
 print("¡Modelo listo!")
 
 
+# Ruta absoluta al audio de referencia (relativa al script)
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REFERENCE_WAV = os.path.join(_SCRIPT_DIR, "..", "sources", "audio-references", "reference.wav")
+
 class AudioRequest(BaseModel):
     text: str
     speaker: str = "Vivian"
-    temperature: float = 0.70
-    reference_wav_file: str = "../sources/audio-references/reference.wav"
+    # Temperatura baja = voz más estable y menos robótica
+    temperature: float = 0.40
 
 def mejorar_prosodia(texto: str) -> str:
+    """Prepara el texto para una síntesis de voz más natural y menos robótica."""
     texto = texto.strip()
 
+    # Normalizar espacios múltiples
     texto = re.sub(r'\s+', ' ', texto)
 
-    # Pausas suaves
-    texto = texto.replace(",", ", ")
-    texto = texto.replace(";", "; ")
-
-    # Pausas más marcadas
-    texto = texto.replace(".", ". ")
-    texto = texto.replace(":", ": ")
-
-    # Saltos de línea = pausa real
+    # Saltos de línea → pausa real
     texto = re.sub(r'\n+', '. ', texto)
 
-    # Opcional: pausas más humanas
-    texto = texto.replace(". ", "... ")
+    # Añadir respiro natural después de comas y puntos y coma
+    texto = re.sub(r',(?!\s)', ', ', texto)
+    texto = re.sub(r';(?!\s)', '; ', texto)
 
-    return texto.strip()
+    # Un solo espacio después de puntos (sin triplicar puntos)
+    texto = re.sub(r'\.(?!\s|$)', '. ', texto)
+
+    # Limpiar espacios sobrantes
+    texto = re.sub(r'\s+', ' ', texto).strip()
+
+    return texto
 
 
 # =========================
@@ -90,39 +95,33 @@ def dividir_texto(texto: str, max_len=120):
 @app.post("/api/generate-audio")
 async def generate_audio(request: AudioRequest):
     try:
-        # 1. Verificar si el archivo local existe
-        if request.reference_wav_file and not os.path.exists(request.reference_wav_file):
+        # 1. Siempre usamos el audio de referencia fijo
+        ref_wav = os.path.normpath(REFERENCE_WAV)
+        if not os.path.exists(ref_wav):
             raise HTTPException(
                 status_code=404,
-                detail=f"No se encontró el archivo local: {request.reference_wav_file}"
+                detail=f"No se encontró el audio de referencia: {ref_wav}"
             )
 
-        # 2. Mejorar texto (sin tocar números)
+        # 2. Mejorar texto para síntesis más natural
         texto_procesado = mejorar_prosodia(request.text)
 
-        # 3. Dividir en partes
+        # 3. Dividir en partes manejables
         chunks = dividir_texto(texto_procesado)
 
         audios = []
 
         with torch.no_grad():
             for chunk in chunks:
-                # Preparamos los argumentos base
+                # Siempre clonamos la voz con reference.wav
+                # speaker es argumento posicional obligatorio aunque se use reference_audio
                 kwargs = {
                     "text": chunk,
                     "language": "Spanish",
                     "temperature": request.temperature,
-                    "speaker": request.speaker  # <-- Añadido aquí para que nunca falte
+                    "speaker": request.speaker,
+                    "reference_audio": ref_wav,
                 }
-
-                # Si el archivo existe, lo inyectamos para clonar.
-                # Si no, usamos el speaker por defecto.
-                if request.reference_wav_file and os.path.exists(request.reference_wav_file):
-                    # NOTA: Asegúrate de que 'reference_audio' sea el nombre correcto
-                    # del parámetro según la documentación de Qwen3TTSModel
-                    kwargs["reference_audio"] = request.reference_wav_file
-                else:
-                    kwargs["speaker"] = request.speaker
 
                 # Generamos el audio
                 wavs, sr = model.generate_custom_voice(**kwargs)

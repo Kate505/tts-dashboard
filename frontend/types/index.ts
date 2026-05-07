@@ -8,6 +8,7 @@ export interface Paciente {
   id: number;
   numeroAtencion: string;
   ventanilla: string;
+  consultorio: string;
   estado: EstadoPaciente;
 }
 

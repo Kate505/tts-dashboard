@@ -55,3 +55,5 @@ frontend/build/
 # TypeScript / Next generated files
 frontend/*.tsbuildinfo
 frontend/next-env.d.ts
+
+backend/qwen3-tts/*.wav
